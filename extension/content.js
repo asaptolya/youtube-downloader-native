@@ -2,6 +2,9 @@
   "use strict";
 
   const BUTTON_ID = "local-ytdlp-native-button";
+  const PANEL_ID = "local-ytdlp-native-panel";
+  let currentUrl = "";
+  let closePanel = null;
 
   function isVideoPage() {
     return (
@@ -49,36 +52,125 @@
     setTimeout(() => toast.remove(), 5000);
   }
 
-  function removeButton() {
+  function removePanel() {
+    document.getElementById(PANEL_ID)?.remove();
     document.getElementById(BUTTON_ID)?.remove();
+    currentUrl = "";
+    closePanel = null;
   }
 
-  function createButton() {
-    if (!isVideoPage()) {
-      removeButton();
+  function createPanel() {
+    if (!isVideoPage() || document.fullscreenElement) {
+      removePanel();
       return;
     }
 
-    if (document.getElementById(BUTTON_ID) || !document.body) return;
+    if (!document.body) return;
+    if (document.getElementById(PANEL_ID) && currentUrl !== location.href) {
+      closePanel?.();
+      currentUrl = location.href;
+    }
+    if (document.getElementById(PANEL_ID)) return;
+    document.getElementById(BUTTON_ID)?.remove();
+    currentUrl = location.href;
+
+    const host = document.createElement("div");
+    host.id = PANEL_ID;
+    Object.assign(host.style, {
+      position: "fixed",
+      right: "0",
+      top: "42%",
+      transform: "translateY(-50%)",
+      zIndex: "2147483646",
+      maxWidth: "calc(100vw - 8px)"
+    });
+    const root = host.attachShadow({ mode: "open" });
+    const shell = document.createElement("div");
+    Object.assign(shell.style, {
+      display: "flex",
+      alignItems: "center",
+      font: "14px Arial, sans-serif",
+      color: "#f1f1f1"
+    });
+
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.title = "Открыть панель скачивания";
+    tab.setAttribute("aria-label", tab.title);
+    tab.setAttribute("aria-expanded", "false");
+    tab.textContent = "‹";
+    Object.assign(tab.style, {
+      boxSizing: "border-box",
+      flex: "0 0 28px",
+      width: "28px",
+      height: "56px",
+      padding: "0",
+      border: "1px solid #515151",
+      borderRight: "0",
+      borderRadius: "10px 0 0 10px",
+      background: "#252525",
+      color: "#f1f1f1",
+      font: "700 26px Arial, sans-serif",
+      cursor: "pointer",
+      boxShadow: "-2px 2px 12px rgba(0,0,0,.24)"
+    });
+
+    const card = document.createElement("div");
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", "Панель скачивания видео");
+    Object.assign(card.style, {
+      boxSizing: "border-box",
+      display: "none",
+      width: "min(240px, calc(100vw - 40px))",
+      padding: "14px",
+      border: "1px solid #515151",
+      borderRight: "0",
+      borderRadius: "12px 0 0 12px",
+      background: "#202124",
+      boxShadow: "-6px 6px 24px rgba(0,0,0,.35)"
+    });
+    const heading = document.createElement("div");
+    heading.textContent = "YouTube Downloader";
+    Object.assign(heading.style, {
+      font: "700 13px Arial, sans-serif",
+      marginBottom: "12px",
+      color: "#f1f1f1"
+    });
 
     const button = document.createElement("button");
-    button.id = BUTTON_ID;
     button.type = "button";
     button.textContent = "⬇ Скачать видео";
-
     Object.assign(button.style, {
-      position: "fixed",
-      right: "24px",
-      bottom: "24px",
-      zIndex: "2147483647",
-      padding: "12px 18px",
+      boxSizing: "border-box",
+      width: "100%",
+      padding: "11px 8px",
       border: "none",
-      borderRadius: "12px",
+      borderRadius: "8px",
       background: "#ff0033",
       color: "#fff",
       font: "700 14px Arial, sans-serif",
-      cursor: "pointer",
-      boxShadow: "0 6px 24px rgba(0,0,0,.4)"
+      cursor: "pointer"
+    });
+
+    let expanded = false;
+    function setExpanded(value) {
+      expanded = value;
+      card.style.display = value ? "block" : "none";
+      tab.textContent = value ? "›" : "‹";
+      tab.title = value ? "Закрыть панель скачивания" : "Открыть панель скачивания";
+      tab.setAttribute("aria-label", tab.title);
+      tab.setAttribute("aria-expanded", String(value));
+      if (!value && root.activeElement === button) tab.focus();
+    }
+    closePanel = () => setExpanded(false);
+    tab.addEventListener("click", () => setExpanded(!expanded));
+    root.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && expanded) {
+        event.preventDefault();
+        event.stopPropagation();
+        setExpanded(false);
+        tab.focus();
+      }
     });
 
     button.addEventListener("click", async () => {
@@ -112,11 +204,19 @@
       }
     });
 
-    document.body.appendChild(button);
+    card.append(heading, button);
+    shell.append(tab, card);
+    root.append(shell);
+    document.body.appendChild(host);
   }
 
-  createButton();
-  setInterval(createButton, 1200);
-  window.addEventListener("yt-navigate-finish", () => setTimeout(createButton, 400));
-  window.addEventListener("popstate", () => setTimeout(createButton, 400));
+  document.addEventListener("pointerdown", (event) => {
+    const host = document.getElementById(PANEL_ID);
+    if (host && !event.composedPath().includes(host)) closePanel?.();
+  }, true);
+  document.addEventListener("fullscreenchange", createPanel);
+  createPanel();
+  setInterval(createPanel, 1200);
+  window.addEventListener("yt-navigate-finish", createPanel);
+  window.addEventListener("popstate", createPanel);
 })();
