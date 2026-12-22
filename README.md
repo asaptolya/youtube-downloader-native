@@ -1,6 +1,6 @@
 # YouTube Downloader — Chrome + Native Messaging
 
-A lightweight Chrome extension that adds a **Download** button to YouTube and downloads videos using **yt-dlp** through Chrome Native Messaging.
+A lightweight Chrome extension that adds a collapsible **Download** panel to the right edge of YouTube and downloads videos using **yt-dlp** through Chrome Native Messaging.
 
 > **Disclaimer**
 >
@@ -10,7 +10,7 @@ A lightweight Chrome extension that adds a **Download** button to YouTube and do
 
 ## Features
 
-- 🎥 Download YouTube videos with one click
+- 🎥 Download YouTube videos from a compact, collapsible side panel
 - ⚡ Uses the powerful `yt-dlp` backend
 - 🖥️ No background server required
 - 🚀 Native Messaging integration
@@ -80,8 +80,9 @@ Close **all** Chrome windows and open Chrome again.
 ## Usage
 
 1. Open any YouTube video.
-2. Click the **⬇ Download Video** button.
-3. The download will start automatically.
+2. Click the small **‹** tab at the right edge of the page to open the download panel.
+3. Click **⬇ Скачать видео** (Download Video) to start the download.
+4. Click the tab again (or click outside the panel) to close it. The tab is hidden in fullscreen.
 
 Videos are saved to:
 
