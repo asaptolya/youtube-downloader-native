@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Local YouTube Downloader",
-  "version": "1.0.0",
-  "description": "Adds a download button to YouTube and sends the URL to a local yt-dlp native host.",
+  "version": "1.1.0",
+  "description": "Adds an inline download button with quality selection to YouTube using a local yt-dlp native host.",
   "permissions": [
     "nativeMessaging"
   ],

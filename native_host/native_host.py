@@ -66,9 +66,15 @@ def find_program(name):
     return None
 
 
-def start_download(url):
+QUALITY_CAPS = {"360", "480", "720", "1080", "1440", "2160"}
+
+
+def start_download(url, quality="best"):
     if not is_allowed_youtube_url(url):
         return {"ok": False, "error": "Некорректная ссылка YouTube."}
+
+    if not isinstance(quality, str) or (quality != "best" and quality not in QUALITY_CAPS):
+        return {"ok": False, "error": "Выберите одно из предложенных качеств видео."}
 
     yt_dlp = find_program("yt-dlp")
     if not yt_dlp:
@@ -80,12 +86,18 @@ def start_download(url):
     download_folder = Path.home() / "Downloads" / "YouTube"
     download_folder.mkdir(parents=True, exist_ok=True)
 
-    output_template = str(download_folder / "%(title)s [%(id)s].%(ext)s")
+    if quality == "best":
+        selector = "bv*+ba/b"
+        filename = "%(title)s [%(id)s].%(ext)s"
+    else:
+        selector = f"bv*[height<={quality}]+ba/b[height<={quality}]"
+        filename = "%(title)s [%(id)s] [%(height)sp].%(ext)s"
+    output_template = str(download_folder / filename)
 
     command = [
         yt_dlp,
         "--no-playlist",
-        "-f", "bv*+ba/b",
+        "-f", selector,
         "--merge-output-format", "mp4",
         "--windows-filenames",
         "-o", output_template,
@@ -121,11 +133,13 @@ def main():
         if not message:
             return
 
-        if message.get("action") != "download":
+        action = message.get("action")
+        if action not in ("download", "download_with_quality"):
             send_message({"ok": False, "error": "Неизвестная команда."})
             return
 
-        send_message(start_download(str(message.get("url", "")).strip()))
+        quality = message.get("quality", "best" if action == "download" else None)
+        send_message(start_download(str(message.get("url", "")).strip(), quality))
     except Exception as error:
         send_message({"ok": False, "error": str(error)})
 
